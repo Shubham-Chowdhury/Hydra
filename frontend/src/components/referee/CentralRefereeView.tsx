@@ -432,6 +432,19 @@ export const CentralRefereeView: React.FC<CentralRefereeViewProps> = ({ profile 
                           {dec.boss_fight_robustness && (
                             <div><strong>Stress Test:</strong> Survived {dec.boss_fight_survived}/{dec.boss_fight_total} ({dec.boss_fight_robustness})</div>
                           )}
+                          {dec.heist_plan_actions && dec.heist_plan_actions.length > 0 ? (
+                            <div>
+                              <strong>Heist Pathway:</strong>{' '}
+                              <span className="text-cyan-800 font-semibold">
+                                {dec.heist_plan_actions.length} action(s): {dec.heist_plan_actions.join(' → ')}
+                              </span>
+                            </div>
+                          ) : dec.heist_plan_discovered ? (
+                            <div>
+                              <strong>Heist Pathway:</strong>{' '}
+                              <span className="text-emerald-700 font-medium">Eligible (0 remedial actions required)</span>
+                            </div>
+                          ) : null}
                         </div>
                       </div>
                     )}

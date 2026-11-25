@@ -53,6 +53,7 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
     setLoading(true);
     setError(null);
     setSimResult(null);
+    setBossReport(null);
 
     const params: Record<string, any> = {};
     if (scenarioType === 'tuition_increase') params.tuition_increase_pct = tuitionHikePct / 100;
@@ -84,6 +85,7 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
     setLoading(true);
     setError(null);
     setSimResult(null);
+    setBossReport(null);
 
     try {
       const payload = {
@@ -109,14 +111,17 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
     }
   };
 
-  const runBossFight = async () => {
+  const runBossFight = async (targetId?: string) => {
+    const programmeId = targetId || selectedProgrammeId;
+    if (!programmeId) return;
     setLoading(true);
     setError(null);
     setBossReport(null);
+    setSimResult(null);
 
     try {
       const payload = {
-        target_programme_id: selectedProgrammeId,
+        target_programme_id: programmeId,
         ...(currentSnapshot?.snapshot_id
           ? { snapshot_id: currentSnapshot.snapshot_id }
           : profile
@@ -217,7 +222,17 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
             </label>
             <select
               value={selectedProgrammeId}
-              onChange={(e) => setSelectedProgrammeId(e.target.value)}
+              onChange={(e) => {
+                const newId = e.target.value;
+                setSelectedProgrammeId(newId);
+                setError(null);
+                if (activeMode === 'boss_fight') {
+                  runBossFight(newId);
+                } else {
+                  setSimResult(null);
+                  setBossReport(null);
+                }
+              }}
               className="w-full max-w-xl px-3.5 py-2.5 rounded-2xl bg-gray-50/80 border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#111215]/20 focus:border-[#111215]"
             >
               {programmes.length > 0 ? (
@@ -230,8 +245,8 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
                 <>
                   <option value="SYNTH_IN_CS_01">B.Tech. in Computer Science (Demo Tech)</option>
                   <option value="SYNTH_IN_DS_02">B.Tech. in Data Science (National Demo Univ)</option>
-                  <option value="SYNTH_IN_EC_03">B.Tech. in Electronics & Communication</option>
-                  <option value="SYNTH_IN_BT_04">B.Tech. in Biotechnology (Metropolitan)</option>
+                  <option value="PROG_ENG_ECE">B.Tech. in Electronics & Communication</option>
+                  <option value="SYNTH_IN_BIO_03">B.Tech. in Biotechnology (Metropolitan)</option>
                 </>
               )}
             </select>
@@ -240,7 +255,10 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
           {/* Mode Switcher */}
           <div className="flex bg-gray-100 p-1.5 rounded-full border border-gray-200 text-xs self-start md:self-auto">
             <button
-              onClick={() => setActiveMode('deterministic')}
+              onClick={() => {
+                setActiveMode('deterministic');
+                setError(null);
+              }}
               className={`px-3.5 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
                 activeMode === 'deterministic'
                   ? 'bg-white text-[#111215] shadow-xs'
@@ -250,7 +268,10 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
               Deterministic
             </button>
             <button
-              onClick={() => setActiveMode('monte_carlo')}
+              onClick={() => {
+                setActiveMode('monte_carlo');
+                setError(null);
+              }}
               className={`px-3.5 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
                 activeMode === 'monte_carlo'
                   ? 'bg-white text-[#111215] shadow-xs'
@@ -260,7 +281,13 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
               Monte Carlo
             </button>
             <button
-              onClick={() => setActiveMode('boss_fight')}
+              onClick={() => {
+                setActiveMode('boss_fight');
+                setError(null);
+                if (!bossReport) {
+                  runBossFight();
+                }
+              }}
               className={`px-3.5 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
                 activeMode === 'boss_fight'
                   ? 'bg-rose-600 text-white shadow-xs'
@@ -394,11 +421,18 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
               Unleash 6 simultaneous hostile perturbations (rank slip, tuition hike, budget drop, cutoff tightening, missing transcripts).
             </p>
             <button
-              onClick={runBossFight}
+              onClick={() => runBossFight()}
               disabled={loading}
-              className="px-6 py-2.5 rounded-full font-bold text-xs bg-rose-600 hover:bg-rose-700 text-white shadow-xs disabled:opacity-50 transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-full font-bold text-xs bg-rose-600 hover:bg-rose-700 text-white shadow-xs disabled:opacity-50 transition-all cursor-pointer flex items-center gap-2"
             >
-              {loading ? 'Attacking Plan...' : '⚔️ Engage Boss-Fight'}
+              {loading ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Attacking Plan...</span>
+                </>
+              ) : (
+                <span>⚔️ Engage Boss-Fight</span>
+              )}
             </button>
           </div>
         )}
@@ -411,7 +445,7 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
       </div>
 
       {/* Deterministic Simulation Result */}
-      {simResult && !simResult.monte_carlo_metrics && (
+      {activeMode === 'deterministic' && simResult && !simResult.monte_carlo_metrics && (
         <div className="p-6 rounded-3xl border border-gray-200/80 bg-white shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-[#111215] text-sm">Counterfactual Result: {simResult.scenario.scenario_type}</h3>
@@ -439,7 +473,7 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
       )}
 
       {/* Monte Carlo Results */}
-      {simResult && simResult.monte_carlo_metrics && (
+      {activeMode === 'monte_carlo' && simResult && simResult.monte_carlo_metrics && (
         <div className="p-6 rounded-3xl border border-gray-200/80 bg-white shadow-xs space-y-6">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-[#111215] text-sm">Monte Carlo Statistical Simulation</h3>
@@ -512,8 +546,19 @@ export const SimulatorBossFightView: React.FC<SimulatorBossFightViewProps> = ({
         </div>
       )}
 
+      {/* Boss-Fight Adversarial Attack Loading State */}
+      {activeMode === 'boss_fight' && loading && (
+        <div className="p-8 rounded-3xl border border-rose-200 bg-rose-50/60 text-center shadow-xs space-y-3">
+          <div className="w-8 h-8 border-3 border-rose-600 border-t-transparent rounded-full animate-spin mx-auto" />
+          <h4 className="font-bold text-rose-900 text-sm">⚔️ Simulating Adversarial Attacks...</h4>
+          <p className="text-xs text-rose-700 max-w-md mx-auto">
+            Testing admissions resilience against severe cutoff tightening, budget shocks, grade deficits, and tuition inflation.
+          </p>
+        </div>
+      )}
+
       {/* Boss-Fight Adversarial Report */}
-      {bossReport && (
+      {activeMode === 'boss_fight' && bossReport && (
         <div className="p-6 rounded-3xl border border-rose-200 bg-white shadow-xs space-y-6">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-4">
             <div>

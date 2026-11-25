@@ -194,8 +194,11 @@ class RefereeAgent:
 
             # Matching heist plan
             plan = heist_plans.get(prog_id)
-            has_plan = plan.get("is_achievable", False) if plan else False
-            plan_actions = [a["action_name"] for a in plan.get("actions", [])] if plan else []
+            has_plan = bool(plan.get("goal_reached", False) or plan.get("is_achievable", False)) if plan else False
+            plan_actions = [
+                a.get("title") or a.get("action_name") or a.get("action_id", "")
+                for a in plan.get("actions", [])
+            ] if plan else []
 
             # Matching oracle forecast
             oracle_item = oracle_forecasts.get(prog_id)
@@ -235,6 +238,9 @@ class RefereeAgent:
             elif oracle_st == "INSUFFICIENT_VERIFIED_DATA":
                 summary_parts.append("Oracle cutoff forecast unavailable: Verified official cutoff records lacking.")
 
+            if has_plan and plan_actions:
+                summary_parts.append(f"Heist pathway discovered ({len(plan_actions)} action(s): {plan_actions[0]}).")
+
             decision = RefereeProgrammeDecision(
                 programme_id=prog_id,
                 programme_title=title,
@@ -262,7 +268,8 @@ class RefereeAgent:
             decisions.append(decision)
 
         # Rank top recommended programmes: Eligible + Affordable first, sorted by fit/auction
-        top_candidates = [
+        # Strictly require positive preference fit (> 0.0) so 0% fit courses aren't branded Top Picks
+        eligible_matches = [
             d.programme_id
             for d in sorted(
                 decisions,
@@ -274,8 +281,24 @@ class RefereeAgent:
                 ),
                 reverse=True,
             )
-            if d.eligibility_status == "eligible"
+            if d.eligibility_status == "eligible" and d.is_affordable and d.preference_fit > 0.0
         ]
+        if not eligible_matches:
+            eligible_matches = [
+                d.programme_id
+                for d in sorted(
+                    decisions,
+                    key=lambda x: (
+                        x.eligibility_status == "eligible",
+                        x.is_affordable,
+                        -(x.auction_rank or 999),
+                        x.preference_fit,
+                    ),
+                    reverse=True,
+                )
+                if d.eligibility_status == "eligible" and d.is_affordable
+            ]
+        top_candidates = eligible_matches[:3]
 
         now_iso = datetime.now(timezone.utc).isoformat()
         eval_id = f"REF_EVAL_{uuid.uuid4().hex[:12]}"

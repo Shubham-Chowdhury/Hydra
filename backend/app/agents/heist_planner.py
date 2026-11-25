@@ -60,6 +60,7 @@ class HeistPlannerAgent:
         twin_snapshot: TwinSnapshot,
         programme_id: str,
         use_heuristic: bool = True,
+        allow_remedial_exams: bool = False,
     ) -> PlanningResult:
         """Finds a feasible, cost-optimal sequence of actions from current student state to target programme."""
         programme = self.programme_service.get_by_id(programme_id)
@@ -72,7 +73,7 @@ class HeistPlannerAgent:
 
         # 1. Problem formulation: Extract target requirements and available actions
         target_conditions, candidate_actions, or_branches = self._formulate_problem(
-            twin_snapshot, programme
+            twin_snapshot, programme, allow_remedial_exams=allow_remedial_exams
         )
 
         # 2. Formulate Initial Planning State
@@ -256,7 +257,10 @@ class HeistPlannerAgent:
         )
 
     def _formulate_problem(
-        self, twin_snapshot: TwinSnapshot, programme: ProgrammeFrame
+        self,
+        twin_snapshot: TwinSnapshot,
+        programme: ProgrammeFrame,
+        allow_remedial_exams: bool = False,
     ) -> Tuple[Set[str], List[PlanningAction], Dict[str, Set[str]]]:
         """Extracts target conditions, candidate actions, and OR-branches from programme requirements."""
         target_conditions: Set[str] = set()
@@ -286,55 +290,87 @@ class HeistPlannerAgent:
                         is_actionable=True,
                     )
                 )
-            elif sub_score.normalized_percentage is not None and sub_score.normalized_percentage < prereq.min_score:
-                # Immutable historical violation
-                actions.append(
-                    PlanningAction(
-                        action_id=f"ACT_IMMUTABLE_SCORE_{prereq.subject_code}",
-                        title=f"Retroactive Marksheet Revision for {prereq.subject_code}",
-                        description=f"Class XII {prereq.subject_code} score is {sub_score.normalized_percentage}% (< {prereq.min_score}% required). Retrospective modification is impossible.",
-                        category=ActionCategory.NON_ACTIONABLE,
-                        cost=999.0,
-                        is_actionable=False,
+                if allow_remedial_exams:
+                    actions.append(
+                        PlanningAction(
+                            action_id=f"ACT_COMPLETE_{prereq.subject_code}",
+                            title=f"Complete {prereq.subject_name} via NIOS / Qualifying Coursework",
+                            description=f"Enroll in accredited NIOS on-demand examination or preparatory bridge coursework in {prereq.subject_name} to fulfill prerequisite.",
+                            category=ActionCategory.PREPARATION,
+                            cost=7.0,
+                            duration_days=75,
+                            satisfies_conditions=[cond_id],
+                            evidence_requirement=f"Accredited Certificate / Marksheet in {prereq.subject_code}",
+                            is_actionable=True,
+                        )
                     )
-                )
+            elif sub_score.normalized_percentage is not None and sub_score.normalized_percentage < prereq.min_score:
+                if allow_remedial_exams:
+                    actions.append(
+                        PlanningAction(
+                            action_id=f"ACT_IMPROVE_{prereq.subject_code}",
+                            title=f"Appear for Board Improvement / NIOS Exam in {prereq.subject_name}",
+                            description=f"Current score ({sub_score.normalized_percentage}%) is below required {prereq.min_score}%. Register for CBSE/State Board improvement exam or NIOS on-demand paper to achieve >= {prereq.min_score}%.",
+                            category=ActionCategory.PREPARATION,
+                            cost=6.0,
+                            duration_days=60,
+                            satisfies_conditions=[cond_id],
+                            evidence_requirement=f"Class XII Improvement Marksheet for {prereq.subject_code} with score >= {prereq.min_score}%",
+                            is_actionable=True,
+                        )
+                    )
+                else:
+                    # Immutable historical violation
+                    actions.append(
+                        PlanningAction(
+                            action_id=f"ACT_IMMUTABLE_SCORE_{prereq.subject_code}",
+                            title=f"Retroactive Marksheet Revision for {prereq.subject_code}",
+                            description=f"Class XII {prereq.subject_code} score is {sub_score.normalized_percentage}% (< {prereq.min_score}% required). Retrospective modification is impossible.",
+                            category=ActionCategory.NON_ACTIONABLE,
+                            cost=999.0,
+                            is_actionable=False,
+                        )
+                    )
 
         # 2. Entrance Examination Prerequisites
         for entrance in programme.entrance_prerequisites:
-            if entrance.is_mandatory:
-                cond_id = f"REQ_ENTRANCE_{entrance.exam_name.replace(' ', '_').upper()}"
-                target_conditions.add(cond_id)
+            cond_id = f"REQ_ENTRANCE_{entrance.exam_name.replace(' ', '_').upper()}"
+            target_conditions.add(cond_id)
 
-                if not student.entrance_exam_name or student.entrance_exam_name != entrance.exam_name:
-                    # Missing entrance exam -> preparation action
-                    actions.append(
-                        PlanningAction(
-                            action_id=f"ACT_APPEAR_{entrance.exam_name.replace(' ', '_').upper()}",
-                            title=f"Register & Appear for {entrance.exam_name}",
-                            description=f"Complete registration and appear for {entrance.exam_name} achieving rank <= {entrance.max_rank or 'qualifying'}.",
-                            category=ActionCategory.PREPARATION,
-                            cost=8.0,
-                            duration_days=45,
-                            satisfies_conditions=[cond_id],
-                            evidence_requirement=f"{entrance.exam_name} Official Scorecard",
-                            is_actionable=True,
-                        )
+            exam_matched = (
+                student.entrance_exam_name is not None
+                and student.entrance_exam_name.strip().upper() == entrance.exam_name.strip().upper()
+            )
+            if not exam_matched:
+                # Missing entrance exam -> preparation action
+                actions.append(
+                    PlanningAction(
+                        action_id=f"ACT_APPEAR_{entrance.exam_name.replace(' ', '_').upper()}",
+                        title=f"Register & Appear for {entrance.exam_name}",
+                        description=f"Complete registration and appear for {entrance.exam_name} achieving rank <= {entrance.max_rank or 'qualifying'}.",
+                        category=ActionCategory.PREPARATION,
+                        cost=8.0,
+                        duration_days=45,
+                        satisfies_conditions=[cond_id],
+                        evidence_requirement=f"{entrance.exam_name} Official Scorecard",
+                        is_actionable=True,
                     )
-                elif entrance.max_rank and student.entrance_rank and student.entrance_rank > entrance.max_rank:
-                    # Rank worse than required
-                    actions.append(
-                        PlanningAction(
-                            action_id=f"ACT_REATTEMPT_{entrance.exam_name.replace(' ', '_').upper()}",
-                            title=f"Reattempt {entrance.exam_name} in Subsequent Session",
-                            description=f"Current rank {student.entrance_rank} exceeds maximum {entrance.max_rank}. Prepare for next examination cycle.",
-                            category=ActionCategory.PREPARATION,
-                            cost=12.0,
-                            duration_days=90,
-                            satisfies_conditions=[cond_id],
-                            evidence_requirement=f"Improved {entrance.exam_name} Scorecard",
-                            is_actionable=True,
-                        )
+                )
+            elif entrance.max_rank and student.entrance_rank and student.entrance_rank > entrance.max_rank:
+                # Rank worse than required
+                actions.append(
+                    PlanningAction(
+                        action_id=f"ACT_REATTEMPT_{entrance.exam_name.replace(' ', '_').upper()}",
+                        title=f"Reattempt {entrance.exam_name} in Subsequent Session",
+                        description=f"Current rank {student.entrance_rank} exceeds maximum {entrance.max_rank}. Prepare for next examination cycle.",
+                        category=ActionCategory.PREPARATION,
+                        cost=12.0,
+                        duration_days=90,
+                        satisfies_conditions=[cond_id],
+                        evidence_requirement=f"Improved {entrance.exam_name} Scorecard",
+                        is_actionable=True,
                     )
+                )
 
         # 3. Certification Prerequisites
         for cert in getattr(programme, "certification_prerequisites", []):
@@ -417,14 +453,23 @@ class HeistPlannerAgent:
 
         # Check Entrance Prerequisites
         for entrance in programme.entrance_prerequisites:
-            if entrance.is_mandatory:
-                cond_id = f"REQ_ENTRANCE_{entrance.exam_name.replace(' ', '_').upper()}"
-                if not student.entrance_exam_name or student.entrance_exam_name != entrance.exam_name:
-                    unknown.add(cond_id)
-                elif entrance.max_rank and student.entrance_rank and student.entrance_rank <= entrance.max_rank:
-                    satisfied.add(cond_id)
+            cond_id = f"REQ_ENTRANCE_{entrance.exam_name.replace(' ', '_').upper()}"
+            exam_matched = (
+                student.entrance_exam_name is not None
+                and student.entrance_exam_name.strip().upper() == entrance.exam_name.strip().upper()
+            )
+            if not exam_matched:
+                unknown.add(cond_id)
+            elif entrance.max_rank is not None:
+                if student.entrance_rank is not None:
+                    if student.entrance_rank <= entrance.max_rank:
+                        satisfied.add(cond_id)
+                    else:
+                        violated.add(cond_id)
                 else:
-                    violated.add(cond_id)
+                    unknown.add(cond_id)
+            else:
+                satisfied.add(cond_id)
 
         # Check Certification Prerequisites
         for cert in getattr(programme, "certification_prerequisites", []):

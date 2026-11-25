@@ -21,7 +21,7 @@ class PlannerService:
         twin_service: Optional[TwinService] = None,
         planner_agent: Optional[HeistPlannerAgent] = None,
     ) -> None:
-        self.programme_service = programme_service or ProgrammeService()
+        self.programme_service = programme_service or ProgrammeService(include_all_domains=True)
         self.twin_service = twin_service or TwinService()
         self.planner_agent = planner_agent or HeistPlannerAgent(
             programme_service=self.programme_service
@@ -32,11 +32,28 @@ class PlannerService:
         twin_snapshot: TwinSnapshot,
         programme_id: str,
         use_heuristic: bool = True,
+        allow_remedial_exams: bool = True,
     ) -> PlanningResult:
         """Executes A* search to discover requirement satisfaction pathways."""
         return self.planner_agent.plan_pathway(
             twin_snapshot=twin_snapshot,
             programme_id=programme_id,
             use_heuristic=use_heuristic,
+            allow_remedial_exams=allow_remedial_exams,
+        )
+
+    def plan_pathway(
+        self,
+        twin_snapshot: TwinSnapshot,
+        programme_id: str,
+        use_heuristic: bool = True,
+        allow_remedial_exams: bool = True,
+    ) -> PlanningResult:
+        """Alias for compatibility with RefereeService multi-agent orchestration."""
+        return self.generate_plan(
+            twin_snapshot=twin_snapshot,
+            programme_id=programme_id,
+            use_heuristic=use_heuristic,
+            allow_remedial_exams=allow_remedial_exams,
         )
 

@@ -52,6 +52,7 @@ def plan_programme_pathway(request: PlanningRequestDto) -> PlanningResultDto:
             twin_snapshot=twin_snapshot,
             programme_id=request.target_programme_id,
             use_heuristic=request.use_heuristic,
+            allow_remedial_exams=request.allow_remedial_exams,
         )
     except ValueError as e:
         raise HTTPException(

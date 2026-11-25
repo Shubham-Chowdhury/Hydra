@@ -237,7 +237,9 @@ class RefereeService:
         if include_planning:
             for prog in programmes:
                 try:
-                    plan = self.planner_service.plan_pathway(snapshot, prog.programme_id)
+                    plan = self.planner_service.plan_pathway(
+                        snapshot, prog.programme_id, allow_remedial_exams=True
+                    )
                     heist_plans[prog.programme_id] = plan.to_dict()
                 except Exception:
                     pass

@@ -25,7 +25,7 @@ class SimulationService:
         simulator_agent: Optional[SimulatorAgent] = None,
         boss_fight_agent: Optional[BossFightAgent] = None,
     ) -> None:
-        self.programme_service = programme_service or ProgrammeService()
+        self.programme_service = programme_service or ProgrammeService(include_all_domains=True)
         self.twin_service = twin_service or TwinService()
         self.simulator_agent = simulator_agent or SimulatorAgent(
             programme_service=self.programme_service

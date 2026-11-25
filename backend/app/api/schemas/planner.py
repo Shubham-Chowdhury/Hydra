@@ -45,6 +45,10 @@ class PlanningRequestDto(BaseModel):
         default=True,
         description="Whether to use admissible A* heuristic (True) or Dijkstra baseline (False).",
     )
+    allow_remedial_exams: bool = Field(
+        default=True,
+        description="Whether to include prospective improvement exams for low scores.",
+    )
 
 
 class PlanningResultDto(BaseModel):

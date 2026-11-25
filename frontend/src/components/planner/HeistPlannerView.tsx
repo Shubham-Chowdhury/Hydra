@@ -18,6 +18,8 @@ export const HeistPlannerView: React.FC<HeistPlannerViewProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  const currentProgramme = programmes.find((p) => p.programme_id === selectedProgrammeId);
+
   useEffect(() => {
     const loadCatalog = async () => {
       try {
@@ -42,14 +44,15 @@ export const HeistPlannerView: React.FC<HeistPlannerViewProps> = ({
     return () => window.removeEventListener('hydra:run_planner', handleVoicePlannerRun);
   }, [selectedProgrammeId, useHeuristic, currentSnapshot, profile]);
 
-  const runPlanner = async () => {
-    if (!selectedProgrammeId) return;
+  const runPlanner = async (targetId?: string) => {
+    const programmeId = targetId || selectedProgrammeId;
+    if (!programmeId) return;
     setLoading(true);
     setError(null);
 
     try {
       const payload = {
-        target_programme_id: selectedProgrammeId,
+        target_programme_id: programmeId,
         use_heuristic: useHeuristic,
         ...(currentSnapshot?.snapshot_id
           ? { snapshot_id: currentSnapshot.snapshot_id }
@@ -143,7 +146,11 @@ export const HeistPlannerView: React.FC<HeistPlannerViewProps> = ({
             </label>
             <select
               value={selectedProgrammeId}
-              onChange={(e) => setSelectedProgrammeId(e.target.value)}
+              onChange={(e) => {
+                const newId = e.target.value;
+                setSelectedProgrammeId(newId);
+                runPlanner(newId);
+              }}
               className="w-full max-w-xl px-3.5 py-2.5 rounded-2xl bg-gray-50/80 border border-gray-200 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#111215]/20 focus:border-[#111215]"
             >
               {programmes.length > 0 ? (
@@ -176,7 +183,7 @@ export const HeistPlannerView: React.FC<HeistPlannerViewProps> = ({
             </label>
 
             <button
-              onClick={runPlanner}
+              onClick={() => runPlanner()}
               disabled={loading || (!currentSnapshot && !profile)}
               className="px-5 py-2.5 rounded-full font-bold text-xs transition-all flex items-center justify-center gap-2 bg-[#111215] text-[#E8F84A] hover:bg-black disabled:opacity-50 disabled:cursor-not-allowed shadow-xs cursor-pointer"
             >
@@ -307,12 +314,74 @@ export const HeistPlannerView: React.FC<HeistPlannerViewProps> = ({
               </div>
             </div>
           ) : planningResult.goal_reached ? (
-            <div className="p-8 rounded-3xl border border-emerald-200 bg-emerald-50/60 text-center shadow-xs">
-              <span className="text-3xl">🎉</span>
-              <h4 className="font-bold text-emerald-900 mt-2 text-sm">Zero Actions Required</h4>
-              <p className="text-xs text-emerald-700 mt-1">
-                Student already meets all mandatory eligibility prerequisites for this programme.
-              </p>
+            <div className="p-6 rounded-3xl border border-emerald-200 bg-emerald-50/60 shadow-xs space-y-4">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">🎉</span>
+                <div>
+                  <h4 className="font-bold text-emerald-900 text-sm">
+                    Zero Remedial Actions Required (Student Already Fully Qualified)
+                  </h4>
+                  <p className="text-xs text-emerald-700">
+                    The student profile directly satisfies all mandatory academic marks and entrance benchmarks for this programme.
+                  </p>
+                </div>
+              </div>
+
+              {currentProgramme && (
+                <div className="bg-white/90 rounded-2xl p-4 border border-emerald-200/80 space-y-3 text-xs">
+                  <div className="font-bold text-emerald-950 uppercase tracking-wider text-[11px] flex items-center justify-between">
+                    <span>Verified Satisfied Prerequisites</span>
+                    <span className="text-emerald-700 font-normal">All criteria cleared</span>
+                  </div>
+
+                  <div className="divide-y divide-emerald-100">
+                    {currentProgramme.academic_prerequisites?.map((ap) => {
+                      const studentScore = profile?.subject_scores.find(
+                        (s) => s.subject_code.toUpperCase() === ap.subject_code.toUpperCase()
+                      );
+                      return (
+                        <div key={ap.subject_code} className="py-2.5 flex items-center justify-between">
+                          <div>
+                            <span className="font-bold text-gray-900">{ap.subject_name} ({ap.subject_code})</span>
+                            <span className="text-gray-500 ml-2">Benchmark: ≥ {ap.min_score}%</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-emerald-800">
+                              {studentScore ? `${studentScore.score}%` : 'Satisfied'}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              ✓ Satisfied
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {currentProgramme.entrance_prerequisites?.map((ep) => {
+                      return (
+                        <div key={ep.exam_name} className="py-2.5 flex items-center justify-between">
+                          <div>
+                            <span className="font-bold text-gray-900">{ep.exam_name}</span>
+                            {ep.max_rank && (
+                              <span className="text-gray-500 ml-2">Cutoff: Rank ≤ #{ep.max_rank.toLocaleString()}</span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-emerald-800">
+                              {profile?.entrance_exam_name?.toLowerCase() === ep.exam_name.toLowerCase() && profile.entrance_rank
+                                ? `Rank #${profile.entrance_rank.toLocaleString()}`
+                                : 'Qualified'}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              ✓ Satisfied
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="p-8 rounded-3xl border border-rose-200 bg-rose-50/60 text-center shadow-xs">

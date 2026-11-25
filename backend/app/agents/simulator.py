@@ -32,7 +32,7 @@ class SimulatorAgent:
         programme_service: Optional[ProgrammeService] = None,
         rule_engine: Optional[RuleEngine] = None,
     ) -> None:
-        self.programme_service = programme_service or ProgrammeService()
+        self.programme_service = programme_service or ProgrammeService(include_all_domains=True)
         self.rule_engine = rule_engine or RuleEngine()
 
     def run_deterministic_scenario(
