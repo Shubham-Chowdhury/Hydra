@@ -115,7 +115,7 @@ export const hydraApi = {
    * GET /api/v1/data-sources
    */
   async getDataSources(status?: string): Promise<SourceDocumentDto[]> {
-    const url = new URL(`${API_BASE_URL}/api/v1/data-sources`);
+    const url = new URL(`${API_BASE_URL}/api/v1/data-sources`, window.location.origin);
     if (status) {
       url.searchParams.append('status', status);
     }
@@ -148,7 +148,7 @@ export const hydraApi = {
   async getHistoricalCutoffs(
     params?: Record<string, string | number>
   ): Promise<PaginatedCutoffsResponse> {
-    const url = new URL(`${API_BASE_URL}/api/v1/admissions/cutoffs`);
+    const url = new URL(`${API_BASE_URL}/api/v1/admissions/cutoffs`, window.location.origin);
     if (params) {
       Object.entries(params).forEach(([k, v]) => {
         if (v !== undefined && v !== null && v !== '') {
@@ -170,7 +170,7 @@ export const hydraApi = {
   async getAdmissionsProgrammes(
     params?: Record<string, string | number>
   ): Promise<PaginatedProgrammesResponse> {
-    const url = new URL(`${API_BASE_URL}/api/v1/admissions/programmes`);
+    const url = new URL(`${API_BASE_URL}/api/v1/admissions/programmes`, window.location.origin);
     if (params) {
       Object.entries(params).forEach(([k, v]) => {
         if (v !== undefined && v !== null && v !== '') {
@@ -192,7 +192,7 @@ export const hydraApi = {
   async getEligibilityCriteria(
     academicYear?: number
   ): Promise<FormalEligibilityCriterionDto[]> {
-    const url = new URL(`${API_BASE_URL}/api/v1/admissions/eligibility-criteria`);
+    const url = new URL(`${API_BASE_URL}/api/v1/admissions/eligibility-criteria`, window.location.origin);
     if (academicYear) {
       url.searchParams.append('academic_year', String(academicYear));
     }

@@ -1,7 +1,10 @@
 """Hydra FastAPI Application Entrypoint."""
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1 import api_v1_router
 from app.api.v1.health import router as health_router
@@ -32,13 +35,18 @@ app.include_router(health_router, prefix="/api")
 app.include_router(api_v1_router, prefix=settings.API_V1_PREFIX)
 
 
-@app.get("/")
-def root():
-    """Root status indicator."""
-    return {
-        "project": settings.PROJECT_NAME,
-        "version": settings.VERSION,
-        "status": "online",
-        "documentation": "/docs",
-    }
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+if (FRONTEND_DIST / "index.html").is_file():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIST), html=True), name="frontend")
+else:
+    @app.get("/")
+    def root():
+        """Root status indicator."""
+        return {
+            "project": settings.PROJECT_NAME,
+            "version": settings.VERSION,
+            "status": "online",
+            "documentation": "/docs",
+        }
 
