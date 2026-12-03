@@ -1,157 +1,184 @@
-# Hydra
+<div align="center">
 
-Hydra is an explainable AI-powered academic decision-support and planning system. It helps students explore academic programmes and career pathways, evaluate their eligibility, compare alternatives, plan proactive action sequences to satisfy admission criteria, simulate possible academic futures, and stress-test these plans under adverse conditions.
+# 🐉 HYDRA
 
----
+### Explainable Multi-Agent AI for Academic Decision Support & Admissions Planning
 
-## System Overview
+[![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![NetworkX](https://img.shields.io/badge/NetworkX-3.7-4B8BBE?style=for-the-badge)](https://networkx.org/)
+[![Tests](https://img.shields.io/badge/Pytest-251%20Passed-22C55E?style=for-the-badge)](backend/tests)
 
-Hydra combines symbolic AI reasoning with selective machine learning to provide transparent, trustworthy academic guidance. 
+*Combines deterministic symbolic reasoning, NetworkX semantic graphs, A\* state-space planning, adversarial stress testing, and local ONNX neural embeddings to deliver transparent, auditable academic guidance.*
 
-### Core AI Foundations
+<br />
 
-- **Domain Frames**: Strongly-typed Python dataclasses representing students, programmes, institutions, qualifications, skills, and careers with explicit slot inheritance.
-- **Semantic Network (NetworkX)**: A typed, directed multigraph modeling academic pathways, subject prerequisites, skill development, and career trajectories. (Introduced in Phase 1 with genuine traversal; deepened in Phase 2).
-- **Deterministic Rule Engine**: An auditable IF–THEN inference engine that evaluates admissions criteria and produces comprehensive traces (rules evaluated, rules fired, facts used, plain-language justifications).
-- **Three-State Eligibility Model**: Clear classification into `eligible`, `ineligible`, or `needs_review` (missing facts are never treated as satisfied eligibility), strictly decoupled from affordability and preference fit.
-- **Demonstration Context**: India-focused synthetic demonstration catalogue using INR (`total_budget_inr`, `estimated_total_tuition_inr`), supporting grading scales, entrance exams (e.g., JEE Main, MHT-CET), entrance ranks, and location preferences with explicit synthetic labelling.
-- **Explainability**: Every decision is supported by an audit trail that explicitly distinguishes verified institutional facts from probabilistic predictive estimates.
+<img src="docs/screenshots/01_admissions_radar.png" alt="Hydra Admissions Radar & Real-Time Audio Equaliser" width="100%" />
 
-### Six Specialised Agents
-
-Hydra features six specialised agents coordinated through a central Referee:
-
-1. **Twin Agent**: Builds and maintains the student's structured academic and financial profile.
-2. **Franchise Agents**: Represent individual academic programmes and produce simulated suitability bids.
-3. **Oracle Agent**: Estimates future admission cutoffs and competitive thresholds using historical data and ML models.
-4. **Heist Planner Agent**: Formulates step-by-step action plans (A* search) to unlock prerequisites and bridge credential gaps.
-5. **Simulator Agent**: Explores alternative scenarios and "what-if" counterfactuals across academic branches.
-6. **Boss-Fight Agent**: Introduces adversarial conditions (grade drops, fee hikes, cutoff spikes) to stress-test plan resilience.
-
-A central **Referee** coordinates the agents, cross-examines proposals against authoritative rules, resolves conflicts, and generates an auditable reasoning bundle.
+</div>
 
 ---
 
-## Architecture & Technology Stack
+## 📖 About
 
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS. Strictly a presentation and interaction layer; never computes eligibility.
-- **Backend**: Python 3.13, FastAPI, Pydantic v2 (API validation schemas), Python dataclasses (internal domain frames), NetworkX (semantic graph).
-- **Inference**: Deterministic pure-Python rule engine with immutable trace logging.
-- **Future ML/DL**: scikit-learn, sentence-transformers, PyTorch (introduced in Phase 8 and Phase 9).
+**Hydra** is an explainable AI-powered academic decision-support and admissions planning platform designed around a strict separation between **verified institutional facts** and **probabilistic estimates**.
 
-### Architectural Boundaries & Dependency Flow
-- **Request Flow (Runtime)**: React UI → FastAPI routes (`/api/v1/`) → Application Services (`app/services/`) → Domain Reasoning & Knowledge (`app/domain/`, `app/knowledge/`, `app/rules/`) → Structured JSON Response → React UI.
-- **Code Dependency Principle (Compile-Time)**: Inward-only dependencies. Domain frames, rule engines, and knowledge networks must NEVER import React, FastAPI, Starlette, HTTP request objects, or frontend-specific types.
-
-### Canonical API Endpoints
-
-- `GET /api/health` — Health and service liveness check.
-- `GET /api/v1/programmes` — Programme catalog retrieval with explicit synthetic demonstration tags and provenance.
-- `POST /api/v1/recommendations/evaluate` — Student evaluation endpoint accepting `StudentProfileRequest` and returning `EvaluationResponse` with 3-state eligibility, INR affordability, preference fit, and trace.
-- `GET /api/v1/data-sources` — Registered admissions data source documents and verification status.
-- `GET /api/v1/admissions/cutoffs` — Verified historical cutoff observations with deterministic filtering and mandatory legal disclaimer.
-- `GET /api/v1/admissions/programmes` — Unique academic programmes derived from admissions records.
-- `GET /api/v1/admissions/eligibility-criteria` — Authoritative eligibility criteria published by official examination authorities.
-- `POST /api/v1/twin/construct` — Twin Agent construction endpoint transforming student profile inputs into an explainable, structured, and versioned `TwinSnapshot` (M001).
-- `GET /api/v1/twin/{twin_id}` — Retrieval of an existing Student Digital Twin snapshot by identifier.
-- `POST /api/v1/franchise/auction` — Franchise Agents simulated auction evaluation and bid ranking (M002).
-- `GET /api/v1/franchise/franchises` — Available programme franchise agents and metadata.
-- `POST /api/v1/planner/plan` — Heist Planner A* state-space planning with admissible lower-bound heuristic (M003).
-- `POST /api/v1/simulator/run` — Simulator counterfactual scenario generation and bounded Monte Carlo sampling (M004).
-- `POST /api/v1/boss-fight/stress-test` — Adversarial Boss-Fight 6-attack stress testing and surviving alternatives discovery (M004).
-- `GET /api/v1/oracle/status` — Oracle forecasting model status and data readiness diagnostics (M005).
-- `POST /api/v1/oracle/forecast` — Admissions cutoff time-series forecasting with uncertainty bounds (M005).
-- `GET /api/v1/interests/status` — Neural Interest Decoder dual-engine operational status (M006).
-- `POST /api/v1/interests/decode` — Dense semantic decoding of natural language interest narratives (M006).
-- `POST /api/v1/interests/confirm` — User confirmation of suggested interest concepts (M006).
-- `POST /api/v1/referee/evaluate` — Central Referee multi-agent synthesis and 9-tier decision arbitration (M007).
-
-For complete technical specifications, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Unlike black-box recommenders, Hydra never guesses eligibility or conflates incompatible grading scales:
+- **Three-State Eligibility Model**: Every programme is classified strictly as `eligible`, `ineligible`, or `needs_review` — missing facts never silently pass a prerequisite.
+- **Decoupled Dimensions**: Eligibility is evaluated independently from **INR affordability** (`total_budget_inr` vs. `estimated_total_tuition_inr`) and **preference fit**.
+- **Full Auditability**: Every recommendation includes the exact rules evaluated, rules fired, facts consulted, and plain-language justifications.
+- **Explicit Synthetic Labelling**: All demonstration catalogues are tagged (`SYNTHETIC_DEMO_CATALOG_NOT_OFFICIAL`) with fictional institution names and zero fabricated official university cutoffs.
 
 ---
 
-## Documentation Index
+## 📸 Platform Showcase
 
-- [AGENTS.md](AGENTS.md): Persistent engineering and verification rules for AI agents and developers.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): Comprehensive 13-layer architecture, dependency rules, and agent contracts.
-- [docs/ROADMAP.md](docs/ROADMAP.md): Canonical 11-phase delivery plan, repository structure, and Phase 1 vertical slice specification.
-- [docs/DECISIONS.md](docs/DECISIONS.md): Architectural Decision Records (ADRs) explaining technical trade-offs.
-- [docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md): Admissions knowledge base data provenance protocols, source registry, and quarantine rules.
-- [docs/engineering/IMPLEMENTATION_WALKTHROUGH.md](docs/engineering/IMPLEMENTATION_WALKTHROUGH.md): Master architectural guide, method-by-method implementation walkthrough, and symbolic AI reference.
+### 1. Central Referee Multi-Agent Orchestration
+Coordinates all six specialised agents (`Twin`, `Franchise`, `Oracle`, `Heist Planner`, `Simulator`, `Boss-Fight`) plus the `Symbolic Rule Core`, enforcing a 9-tier decision hierarchy where deterministic rules always take precedence.
+
+<img src="docs/screenshots/02_referee_synthesis.png" alt="Central Referee Multi-Agent Orchestration" width="100%" />
 
 ---
 
-## Project Status
+### 2. Heist Planner (A\* State-Space Pathway Search)
+Formulates cost-optimal, step-by-step action plans using A\* search with an admissible $h_{\max}(n)$ lower-bound heuristic to bridge missing entrance exams (e.g., JEE Main, CLAT, IPMAT, UCEED, NATA, NEET) and subject prerequisites.
 
-- **Completed Milestones**:
-  - **Phase 0 — Environment audit and engineering contract**: Complete.
-  - **Phase 1 — Full-stack foundation and first working vertical slice**: Complete (React + TypeScript UI, FastAPI backend, canonical endpoints, 4 synthetic demonstration programmes in INR, deterministic eligibility rule evaluation, minimal NetworkX traversal).
-  - **Phase 2 — Symbolic AI core: frames, semantic networks, inheritance, rule engine and inference explanations**: Complete (Generalised frame registry with multiple inheritance and conflict arbitration, requirement expression AST with Three-Valued Logic, alternative admission pathways, hierarchical reasoning tree inspector, and typed graph provenance).
-  - **Phase 3 — Admissions knowledge base and data provenance**: Complete (Authoritative source registry, SHA-256 artifact verification, row-level provenance, ingestion & quarantine pipeline, decoupled historical cutoffs with mandatory disclaimer, verified JEE Advanced criteria extracted from genuine official HTML artifact, read-only admissions API, and frontend evidence view).
-  - **Phase 3.1 — Provenance integrity correction and admissions-data audit**: Complete (Stop-ship synthetic fixture reclassification: JoSAA cutoff records explicitly classified as synthetic demonstration fixtures, real JoSAA endpoints unverified due to remote NIC SSL handshake timeouts, scoped examination criteria, and regression hardening).
-  - **Phase 4 — Twin Agent: Student Digital Twin Construction**: Complete (Deterministic 11-step profile transformation pipeline, typed fact provenance taxonomy, conservative grading normalizations, zero predictive rank speculation, multidimensional completeness engine across 5 dimensions, FRAME_STUDENT_BASE frame hierarchy integration, semantic graph pathway discovery, canonical API endpoints, and interactive frontend Digital Twin inspector).
-  - **Phase 4.1 — Twin Agent Semantic and Integrity Corrections (M001)**: Complete (Server-authorized CBSE CGPA normalization, geographic tri-state classification distinguishing unprovided neutrality from anywhere-in-India scope, score-based academic highlights threshold heuristics with non-cognitive disclaimers, rejection of client verification flags, deep recursive snapshot immutability, frame registry concurrency safety, forward semantic network preservation, and 144 passing backend tests).
-  - **Phase 5 — Franchise Agents & Simulated Auction (M002)**: Complete (Autonomous programme representative agents, multi-criteria suitability bidding protocol with dynamic weight renormalization `v1.0`, simulated second-price auction engine, strict `NO_BID` candidate exclusion, and interactive React auction UI).
-  - **Phase 6 — Heist Planner using A* (M003)**: Complete (Forward state-space planning engine, immutable `PlanningState` condition tracking, 6 typed semantic action categories, mathematically proven admissible heuristic $h_{\max}(n) = \max_{c \in U(n)} \min_a \text{cost}(a)$ with disjunctive resolution, closed-set cycle detection, and interactive React roadmap UI).
-  - **Phase 7 — Simulator & Boss-Fight Agent (M004)**: Complete (Isolated in-memory counterfactual sandboxing, domain-bounded Monte Carlo simulation with physical clamping on rank/marks/budget/tuition, empirical quantile monotonicity $p10 \le p50 \le p90$, PSD covariance validation, 6-attack standard adversarial battery, surviving alternative discovery, and interactive React stress-testing UI).
-  - **Phase 8 — Oracle Agent & Cutoff Forecasting (M005)**: Complete (Admissions cutoff time-series forecasting, data readiness gating rejecting 100% of unverified data with `INSUFFICIENT_VERIFIED_DATA` status, OLS lag regression with temporal train/test split, calibrated $[p10, p90]$ prediction intervals, and interactive React forecasting UI).
-  - **Phase 9 — Neural Interest Decoder & GNN Assessment (M006)**: Complete (Dual-engine semantic interest decoder with `fastembed` ONNX `MiniLM-L6-v2` 384-D dense embeddings and 128-D lexical hashing fallback, tripartite lifecycle `STUDENT_STATED` $\to$ `MODEL_SUGGESTED` $\to$ `USER_CONFIRMED`, formal GNN evidence gate rejection to prevent overfitting, and interactive React decoder UI).
-  - **Phase 10 — Central Referee Multi-Agent Orchestration & Validation Sprint (M007)**: Complete (Central multi-agent arbitration synthesizing proposals across all 6 specialized agents, 9-tier decision hierarchy with mandatory rule supremacy, stale snapshot rejection, envelope integrity auditing, and complete system-wide verification across all 9 navigation views).
-- **System Verification Status**:
-  - **Backend**: **244 passing tests / 0 failures** (`pytest`).
-  - **Frontend**: **0 errors / 1,606 modules transformed** (`npm run build`).
-  - **All 9 Navigation Views**: Fully operational and interactive in the UI.
+<img src="docs/screenshots/03_heist_planner.png" alt="Heist Planner A* State-Space Search" width="100%" />
 
 ---
 
-## Development Setup & Prerequisites
+### 3. Simulator & Boss-Fight Adversarial Stress Testing
+Sandboxes admissions plans against **6 simultaneous hostile perturbations** (rank slips, tuition hikes, budget drops, cutoff tightening, missing transcripts) and bounded Monte Carlo sampling to measure plan fragility and discover surviving alternatives.
 
-### Prerequisites (Observed in Environment Audit)
-
-- **Operating System**: Windows 11 (PowerShell 5.1)
-- **Python**: Python 3.13 (via Python Launcher: `py -3.13`) with `pip 26.2+`
-  - *Note*: MSYS2 Python 3.14 on this system lacks `pip` and must not be used.
-- **Node.js**: v24.19+ with `npm 11.17+` (use `npm.cmd` on Windows)
-- **Git**: Git 2.55+
-
-### Initializing the Local Environment
-
-1. **Git Repository Setup**
-   ```powershell
-   git init
-   git remote add origin https://github.com/Shubham-Chowdhury/Hydra.git
-   ```
-
-2. **Python Virtual Environment**
-   ```powershell
-   py -3.13 -m venv .venv
-   .venv\Scripts\activate
-   python -m pip install --upgrade pip
-   ```
-
-3. **Backend Dependencies (Reproducible Exact Lockfile)**
-   ```powershell
-   pip install -r backend/requirements.lock
-   pip check  # Verifies zero broken dependency requirements
-   ```
-   *Note*: `backend/requirements.txt` contains top-level direct dependencies. `backend/requirements.lock` provides an exact-version lock for all 46 direct and transitive dependencies (without per-wheel cryptographic SHA-256 binary hashes).
-
-4. **Neural Embedding Cache & Offline Execution**
-   - The Interest Decoder uses `sentence-transformers/all-MiniLM-L6-v2` (Apache-2.0, 22.7M parameters) via FastEmbed and ONNX Runtime CPU.
-   - The 90.4MB ONNX weights (`model.onnx`, SHA-256: `bbd7b466f6d58e646fdc2bd5fd67b2f5e93c0b687011bd4548c420f7bd46f0c5`) are cached locally under `%LOCALAPPDATA%\Temp\fastembed_cache\models--Qdrant--all-MiniLM-L6-v2-onnx\snapshots\d13954661f83248295ba75c1ed411eef3b7b936e` (Windows) or `~/.cache/fastembed/`.
-   - Once cached, embedding inference operates 100% offline with zero outbound network requests.
-   - If FastEmbed or ONNX is absent, `InterestDecoder` automatically activates `LexicalHashingEncoder` (128-D character n-gram hashing) as an offline fallback.
-
-5. **Frontend Setup**
-   ```powershell
-   cd frontend
-   npm.cmd install
-   npm.cmd run build
-   ```
+<img src="docs/screenshots/04_boss_fight.png" alt="Boss-Fight Stress Testing" width="100%" />
 
 ---
 
-## License & Attribution
+### 4. Student Digital Twin Representation
+Constructs an immutable, SHA-256 fingerprinted `TwinSnapshot` across 5 completeness dimensions, separating user-supplied facts, deterministic grading normalizations, and unstated fields without speculative hallucination.
 
-Hydra is an academic research and educational prototype. All demonstration data is synthetic and explicitly labelled as such.
+<img src="docs/screenshots/05_twin_engine.png" alt="Student Digital Twin Engine" width="100%" />
 
+---
+
+## 🤖 Multi-Agent Council
+
+| Agent | Role | Core Technique |
+| :--- | :--- | :--- |
+| **Twin Agent** | Builds & versions the structured `TwinSnapshot` | Deterministic 11-step normalization & 5-D completeness |
+| **Franchise Agents** | Represent programmes and submit suitability bids | Multi-criteria scoring & second-price auction |
+| **Oracle Agent** | Forecasts future admission cutoffs with bounds | OLS lag regression + `INSUFFICIENT_VERIFIED_DATA` gating |
+| **Heist Planner** | Discovers shortest-cost prerequisite action plans | A\* search with admissible $h_{\max}$ heuristic |
+| **Simulator Agent** | Runs "what-if" counterfactuals & uncertainty bands | Bounded Monte Carlo sampling ($p10 \le p50 \le p90$) |
+| **Boss-Fight Agent** | Stress-tests plans under adverse scenarios | 6-attack adversarial perturbation battery |
+| **Central Referee** | Arbitrates conflicts & builds the reasoning bundle | 9-tier rule-supremacy arbitration |
+
+*Plus the **Neural Interest Decoder**: dual-engine semantic interest matching using local offline `fastembed` (`all-MiniLM-L6-v2` ONNX, 384-D) with a 128-D lexical hashing fallback.*
+
+---
+
+## 🏗️ Architecture
+
+Hydra enforces strict **inward-only compile-time dependencies** — domain frames, rule engines, and knowledge networks never import FastAPI or frontend code, and the React UI never computes eligibility independently.
+
+```mermaid
+flowchart LR
+    UI["React 19 + TypeScript UI<br/>(Presentation & Voice Guide)"] --> API["FastAPI Routes<br/>(/api/v1/*)"]
+    API --> SVC["Application Services<br/>(Referee, Planner, Simulator, Twin)"]
+    SVC --> AGENTS["6 Specialised Agents +<br/>Neural Interest Decoder"]
+    AGENTS --> CORE["Domain Frames · NetworkX Graph ·<br/>Deterministic Rule Engine"]
+```
+
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS (`frontend/`)
+- **Backend**: Python 3.13, FastAPI, Pydantic v2, NetworkX, NumPy, FastEmbed / ONNX Runtime (`backend/`)
+- **Knowledge & Rules**: Typed Python dataclasses with slot inheritance, Three-Valued Logic requirement AST, bounded NetworkX traversal
+
+<details>
+<summary><strong>📡 Canonical API Endpoints</strong></summary>
+
+| Method & Path | Description |
+| :--- | :--- |
+| `GET /api/health` | Service health and liveness check |
+| `GET /api/v1/programmes` | Synthetic programme catalog with provenance tags |
+| `POST /api/v1/recommendations/evaluate` | 3-state eligibility, INR affordability, fit & reasoning trace |
+| `POST /api/v1/twin/construct` & `GET /api/v1/twin/{id}` | Construct and inspect Student Digital Twin snapshots |
+| `POST /api/v1/franchise/auction` | Simulated programme suitability auction |
+| `POST /api/v1/planner/plan` | Heist Planner A\* pathway search |
+| `POST /api/v1/simulator/run` | Counterfactual & Monte Carlo simulation |
+| `POST /api/v1/boss-fight/stress-test` | 6-attack adversarial stress testing |
+| `POST /api/v1/oracle/forecast` & `GET /api/v1/oracle/status` | Cutoff forecasting & data-readiness gating |
+| `POST /api/v1/interests/decode` & `/confirm` | Neural Interest Decoder (ONNX + lexical fallback) |
+| `POST /api/v1/referee/evaluate` | Central Referee multi-agent synthesis |
+
+</details>
+
+---
+
+## 🚀 Quick Start (Local Development)
+
+### Prerequisites
+- **Python 3.13** (`py -3.13` on Windows)
+- **Node.js 20+** (`npm.cmd` on Windows PowerShell)
+
+### 1. Clone & Set Up Backend
+```powershell
+git clone https://github.com/Shubham-Chowdhury/Hydra.git
+cd Hydra
+
+py -3.13 -m venv .venv
+.venv\Scripts\activate
+python -m pip install --upgrade pip
+pip install -r backend/requirements.lock
+```
+
+### 2. Set Up Frontend
+```powershell
+cd frontend
+npm.cmd install
+cd ..
+```
+
+### 3. Run Hydra
+Use the included launcher script or start both services manually:
+```powershell
+# Option A: One-command Windows launcher
+.\start_hydra.cmd
+
+# Option B: Manual terminals
+# Terminal 1 (Backend on :8000)
+cd backend; ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+# Terminal 2 (Frontend on :5173)
+cd frontend; npm.cmd run dev
+```
+Open **`http://localhost:5173`** in your browser.
+
+---
+
+## ✅ Verification
+
+```powershell
+# Backend test suite
+.\.venv\Scripts\pytest backend/tests -q   # 251 passed
+
+# Frontend production build
+npm.cmd --prefix frontend run build       # tsc + vite build (0 errors)
+```
+
+---
+
+## 📚 Documentation
+
+- [AGENTS.md](AGENTS.md) — Engineering & verification protocol
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — 13-layer architecture & agent contracts
+- [docs/ROADMAP.md](docs/ROADMAP.md) — 11-phase project roadmap
+- [docs/DECISIONS.md](docs/DECISIONS.md) — Architectural Decision Records (ADRs)
+- [docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md) — Data provenance & quarantine rules
+
+---
+
+## ⚠️ Disclaimer
+
+Hydra is an academic research and educational prototype. All demonstration catalogues, institutions, and cutoffs are **synthetic** and explicitly labelled as `SYNTHETIC_DEMO_CATALOG_NOT_OFFICIAL`. Official admissions decisions must always be verified against authoritative examination and university portals.
